@@ -16,7 +16,13 @@ impl LanguageHandler for PythonHandler {
     }
 
     fn semantic_node(&self, node: &Node<'_>, source: &str) -> Option<SemanticNode> {
-        let (kind, category) = match node.kind() {
+        let declaration = if node.kind() == "decorated_definition" {
+            node.named_children(&mut node.walk())
+                .find(|child| matches!(child.kind(), "function_definition" | "class_definition"))?
+        } else {
+            *node
+        };
+        let (kind, category) = match declaration.kind() {
             "import_statement" | "import_from_statement" | "future_import_statement" => {
                 (NodeKind::Import, "import")
             }
@@ -33,12 +39,12 @@ impl LanguageHandler for PythonHandler {
         };
 
         let identity = if kind == NodeKind::Import {
-            normalize_import(&source[node.byte_range()])
+            normalize_import(&source[declaration.byte_range()])
         } else if kind == NodeKind::Constant {
-            let assignment = node.named_child(0)?;
+            let assignment = declaration.named_child(0)?;
             field_text(&assignment, "left", source)?.trim().to_owned()
         } else {
-            field_text(node, "name", source)?.to_owned()
+            field_text(&declaration, "name", source)?.to_owned()
         };
 
         Some(SemanticNode {
@@ -68,5 +74,14 @@ mod tests {
         assert_eq!(parsed.nodes[0].id, "import:import os");
         assert_eq!(parsed.nodes[1].id, "function:hello");
         assert!(parsed.nodes[1].text.starts_with("# greeting\n"));
+    }
+
+    #[test]
+    fn extracts_decorated_functions_as_semantic_units() {
+        let source = "@decorator\ndef hello():\n    return 'hello'\n";
+        let parsed = SyntaxTree::parse(&PythonHandler, source).unwrap();
+        assert_eq!(parsed.nodes.len(), 1);
+        assert_eq!(parsed.nodes[0].id, "function:hello");
+        assert_eq!(parsed.nodes[0].text, source.trim_end());
     }
 }

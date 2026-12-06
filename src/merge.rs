@@ -1,10 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use diffy::{ConflictStyle, MergeOptions};
+use diffy::{ConflictStyle, IncompleteHunkStyle, MergeOptions};
 
 use crate::{
     languages::LanguageHandler,
-    syntax::{SemanticNode, SyntaxTree},
+    syntax::{NodeKind, SemanticNode, SyntaxTree},
 };
 
 /// The merged source and whether manual conflict resolution is required.
@@ -68,8 +68,8 @@ fn merge_trees(base: &SyntaxTree, ours: &SyntaxTree, theirs: &SyntaxTree) -> Mer
 
     let mut output = String::new();
     let mut emitted = BTreeSet::new();
-    let our_order = ordered_ids(ours);
-    let their_order = ordered_ids(theirs);
+    let our_order = merge_order(base, ours, theirs);
+    let their_order = Vec::new();
     let base_gaps = gap_map(base);
     let our_gaps = gap_map(ours);
     let their_gaps = gap_map(theirs);
@@ -119,6 +119,15 @@ fn resolve_node(
     if unchanged(ours, theirs) {
         return clean(ours.cloned());
     }
+    if ours.is_some_and(|node| node.kind == NodeKind::Import)
+        && theirs.is_some_and(|node| node.kind == NodeKind::Import)
+        && ours.map(|node| &node.id) == theirs.map(|node| &node.id)
+    {
+        // Import IDs normalize presentation-only differences such as quote
+        // style and semicolons. Prefer our exact spelling when both sides add
+        // or edit the same logical import.
+        return clean(ours.cloned());
+    }
     if unchanged(base, ours) {
         return clean(theirs.cloned());
     }
@@ -163,6 +172,51 @@ fn clean(node: Option<SemanticNode>) -> NodeResolution {
 
 fn ordered_ids(tree: &SyntaxTree) -> Vec<String> {
     tree.nodes.iter().map(|node| node.id.clone()).collect()
+}
+
+fn merge_order(base: &SyntaxTree, ours: &SyntaxTree, theirs: &SyntaxTree) -> Vec<String> {
+    let mut order = ordered_ids(ours);
+    for their_node in &theirs.nodes {
+        if order.contains(&their_node.id) {
+            continue;
+        }
+        let their_index = theirs
+            .nodes
+            .iter()
+            .position(|node| node.id == their_node.id)
+            .expect("node belongs to tree");
+        let next_anchor = theirs.nodes[their_index + 1..]
+            .iter()
+            .find(|node| order.contains(&node.id))
+            .map(|node| node.id.clone());
+        if let Some(anchor) = next_anchor {
+            let position = order
+                .iter()
+                .position(|id| id == &anchor)
+                .expect("anchor belongs to order");
+            order.insert(position, their_node.id.clone());
+            continue;
+        }
+
+        let previous_anchor = theirs.nodes[..their_index]
+            .iter()
+            .rev()
+            .find(|node| order.contains(&node.id))
+            .map(|node| node.id.clone());
+        if let Some(anchor) = previous_anchor {
+            let position = order
+                .iter()
+                .position(|id| id == &anchor)
+                .expect("anchor belongs to order");
+            order.insert(position + 1, their_node.id.clone());
+        } else if let Some(base_anchor) = base.nodes.first().map(|node| node.id.clone()) {
+            let position = order.iter().position(|id| id == &base_anchor).unwrap_or(0);
+            order.insert(position, their_node.id.clone());
+        } else {
+            order.push(their_node.id.clone());
+        }
+    }
+    order
 }
 
 fn merge_gap(
@@ -224,52 +278,25 @@ fn gap_map(tree: &SyntaxTree) -> BTreeMap<GapKey, &String> {
 
 fn text_merge(base: &str, ours: &str, theirs: &str) -> MergeOutcome {
     let mut options = MergeOptions::new();
-    options.set_conflict_style(ConflictStyle::Merge);
+    options
+        .set_conflict_style(ConflictStyle::Merge)
+        .set_incomplete_hunk_style(IncompleteHunkStyle::Git);
     match options.merge(base, ours, theirs) {
         Ok(text) => MergeOutcome {
             text,
             has_conflicts: false,
         },
         Err(text) => MergeOutcome {
-            text: normalize_conflict_markers(&text),
+            text,
             has_conflicts: true,
         },
     }
 }
 
-fn normalize_conflict_markers(text: &str) -> String {
-    let mut output = String::with_capacity(text.len() + 3);
-    for line in text.split_inclusive('\n') {
-        let (content, newline) = line
-            .strip_suffix('\n')
-            .map_or((line, ""), |line| (line, "\n"));
-        let marker = content
-            .find("<<<<<<<")
-            .or_else(|| content.find("======="))
-            .or_else(|| content.find(">>>>>>>"));
-        if let Some(index) = marker {
-            let (before, marker) = content.split_at(index);
-            output.push_str(before);
-            if !output.is_empty() && !output.ends_with('\n') {
-                output.push('\n');
-            }
-            output.push_str(marker);
-            output.push('\n');
-        } else {
-            output.push_str(content);
-            output.push_str(newline);
-        }
-    }
-    output
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        languages::{Language, handler},
-        syntax::NodeKind,
-    };
+    use crate::languages::{Language, handler};
 
     #[test]
     fn merges_independent_additions_at_the_same_location() {
@@ -387,6 +414,40 @@ mod tests {
         assert!(result.text.contains("\n>>>>>>> theirs\n"));
         assert!(!result.text.contains("10======="));
         assert!(!result.text.contains("100>>>>>>>"));
+    }
+
+    #[test]
+    fn inserts_their_declaration_before_its_original_next_neighbour() {
+        let base = "def first():\n    return 1\n\ndef last():\n    return 3\n";
+        let ours = "def first():\n    return 10\n\ndef last():\n    return 3\n";
+        let theirs = "def first():\n    return 1\n\ndef middle():\n    return 2\n\ndef last():\n    return 3\n";
+        let result = merge(handler(Language::Python), base, ours, theirs);
+        assert!(!result.has_conflicts, "{}", result.text);
+        let first = result.text.find("def first").unwrap();
+        let middle = result.text.find("def middle").unwrap();
+        let last = result.text.find("def last").unwrap();
+        assert!(first < middle && middle < last, "{}", result.text);
+    }
+
+    #[test]
+    fn merges_decorated_python_functions_independently() {
+        let base = "@cache\ndef one():\n    return 1\n";
+        let ours = "@cache\ndef one():\n    return 10\n";
+        let theirs = "@cache\ndef one():\n    return 1\n\n@cache\ndef two():\n    return 2\n";
+        let result = merge(handler(Language::Python), base, ours, theirs);
+        assert!(!result.has_conflicts, "{}", result.text);
+        assert!(result.text.contains("return 10"));
+        assert!(result.text.contains("@cache\ndef two():"));
+    }
+
+    #[test]
+    fn deduplicates_javascript_import_quote_styles() {
+        let base = "const value = 1;\n";
+        let ours = "import value from \"value\";\nconst value = 1;\n";
+        let theirs = "import value from 'value';\nconst value = 1;\n";
+        let result = merge(handler(Language::JavaScript), base, ours, theirs);
+        assert!(!result.has_conflicts, "{}", result.text);
+        assert_eq!(result.text.matches("import value").count(), 1);
     }
 
     #[test]
