@@ -90,4 +90,6 @@ commands used to validate it. Update documentation affected by the change.
 
 The AGPL governs source code. The separate [trademark policy](TRADEMARKS.md)
 governs project branding. A fork may use the code under the AGPL but must not
-imply that a modified distribution or service is officially endorsed.
+imply that a modified distribution or service is officially endorsed. Preserve
+`LICENSE` and `NOTICE`, identify modified versions accurately, and provide the
+corresponding source required by the AGPL.

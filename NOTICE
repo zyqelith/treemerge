@@ -1,0 +1,23 @@
+treemerge
+Copyright (C) 2026 Zyqelith and treemerge contributors
+
+Official source repository:
+https://github.com/zyqelith/treemerge
+
+This software is licensed under GNU AGPL-3.0-or-later.
+See LICENSE for the complete terms.
+
+The treemerge and Zyqelith names and associated logos are not licensed for
+misleading use. See TRADEMARKS.md.
+
+Required attribution for a modified distribution or network service:
+
+  This product includes software derived from treemerge.
+  Original project: https://github.com/zyqelith/treemerge
+  This is an independent modified version, not an official Zyqelith release.
+  Corresponding source for this version: <complete public source URL>
+
+A distributor or service operator must replace the placeholder with a direct,
+publicly accessible URL to the complete corresponding source of the exact
+modified version, as required by the AGPL. Attribution does not replace any
+other licence obligation.

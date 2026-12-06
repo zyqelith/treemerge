@@ -66,6 +66,7 @@ treemerge/
 ├── CODE_OF_CONDUCT.md
 ├── CONTRIBUTING.md
 ├── LICENSE
+├── NOTICE
 ├── README.md
 ├── SECURITY.md
 └── TRADEMARKS.md
@@ -195,8 +196,10 @@ corresponding source to remote users. This applies to cloud and SaaS providers;
 there is no closed-source SaaS exception.
 
 The [trademark policy](TRADEMARKS.md) separately protects the project name and
-logos from misleading use. Modified products must use distinct branding while
-retaining required notices. Commercial use, forks, and independent compatible
+logos from misleading use. Modified products must use distinct, non-confusing
+branding, retain [NOTICE](NOTICE) and licence notices, identify themselves as
+unofficial modifications, and link to both the original project and the exact
+modified corresponding source. Commercial use, forks, and independent compatible
 implementations remain permitted. Copyright and trademark policies cannot stop
 independent reimplementation or guarantee enforcement in every jurisdiction.
 

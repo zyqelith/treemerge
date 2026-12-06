@@ -23,14 +23,26 @@ You may, without separate permission:
 ## Modified distributions and services
 
 A modified version must not be presented as the official treemerge project or
-an official Zyqelith product. Choose a distinct project name and visual
-identity for a modified distribution or hosted service. You must retain the
-copyright and license notices required by the AGPL and must comply with its
-source-code obligations, including section 13 for remote network interaction.
+an official Zyqelith product. Choose a clearly distinct project name and visual
+identity for a modified distribution or hosted service. Do not use a confusingly
+similar name, logo, domain, package identity, or service identity.
+
+Every public modified distribution or hosted service must:
+
+1. retain the `LICENSE`, `NOTICE`, copyright, and attribution notices;
+2. prominently identify itself as an independent modified version, not an
+   official Zyqelith release;
+3. link to the official repository and to the complete corresponding source of
+   the exact modified version;
+4. comply with all AGPL obligations, including section 13 for remote network
+   interaction; and
+5. avoid suggesting endorsement, partnership, certification, or official status.
 
 You may include a truthful, subordinate attribution such as “ExampleMerge,
 based on treemerge”, but must not use “treemerge” as the name of the modified
 product itself. Do not copy official logos into a modified product's branding.
+These requirements do not prohibit forks, commercial use, or independent
+rebranding; they require honest attribution and non-confusing presentation.
 
 ## Prohibited uses
 
@@ -40,7 +52,11 @@ Without prior written permission from Zyqelith, you may not:
   certification, or official status;
 - register confusingly similar product names, company names, domain names, or
   social-media identities in bad faith;
-- use the marks to mislead users about the origin of software or services.
+- use the marks to mislead users about the origin of software or services;
+- remove or obscure required origin, modification, licence, or source notices;
+- describe a modified fork as “official”, “original”, “authorized”, or an
+  equivalent term without written authorization; or
+- use an official logo or confusingly similar artwork for a fork or service.
 
 ## Open-source commitment
 
