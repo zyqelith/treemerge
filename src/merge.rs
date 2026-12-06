@@ -126,33 +126,30 @@ fn resolve_node(
         return clean(ours.cloned());
     }
 
-    match (base, ours, theirs) {
-        (Some(base), Some(ours), Some(theirs)) => {
-            let merged = text_merge(&base.text, &ours.text, &theirs.text);
-            NodeResolution {
-                node: Some(SemanticNode {
-                    text: merged.text,
-                    ..ours.clone()
-                }),
-                has_conflicts: merged.has_conflicts,
-            }
+    if let (Some(base), Some(ours), Some(theirs)) = (base, ours, theirs) {
+        let merged = text_merge(&base.text, &ours.text, &theirs.text);
+        NodeResolution {
+            node: Some(SemanticNode {
+                text: merged.text,
+                ..ours.clone()
+            }),
+            has_conflicts: merged.has_conflicts,
         }
-        // A delete/delete conflict or an add/add conflict is represented by a
-        // localized text conflict. An empty ancestor makes add/add deterministic.
-        _ => {
-            let merged = text_merge(
-                base.map_or("", |node| node.text.as_str()),
-                ours.map_or("", |node| node.text.as_str()),
-                theirs.map_or("", |node| node.text.as_str()),
-            );
-            let template = ours.or(theirs).expect("one side must exist");
-            NodeResolution {
-                node: Some(SemanticNode {
-                    text: merged.text,
-                    ..template.clone()
-                }),
-                has_conflicts: true,
-            }
+    } else {
+        // Delete-versus-edit and incompatible add-add cases receive a localized
+        // text conflict. An empty ancestor makes add-add deterministic.
+        let merged = text_merge(
+            base.map_or("", |node| node.text.as_str()),
+            ours.map_or("", |node| node.text.as_str()),
+            theirs.map_or("", |node| node.text.as_str()),
+        );
+        let template = ours.or(theirs).expect("one side must exist");
+        NodeResolution {
+            node: Some(SemanticNode {
+                text: merged.text,
+                ..template.clone()
+            }),
+            has_conflicts: true,
         }
     }
 }

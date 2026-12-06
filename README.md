@@ -107,7 +107,7 @@ The command writes repository-local settings equivalent to:
 ```ini
 [merge "treemerge"]
     name = AST-aware semantic merge
-    driver = "treemerge" merge %O %A %B
+    driver = "treemerge" merge %O %A %B --path %P
     recursive = text
 ```
 

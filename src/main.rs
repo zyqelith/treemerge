@@ -1,4 +1,8 @@
-use std::{fs, path::PathBuf, process::ExitCode};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
@@ -25,6 +29,9 @@ enum Command {
         ours_path: PathBuf,
         /// Other branch (%B).
         theirs_path: PathBuf,
+        /// Original repository path (%P), used to select the language.
+        #[arg(long)]
+        path: Option<PathBuf>,
     },
     /// Configure the merge driver in the current Git repository.
     Install,
@@ -48,7 +55,8 @@ fn run(cli: Cli) -> Result<bool> {
             base_path,
             ours_path,
             theirs_path,
-        } => merge_files(&base_path, &ours_path, &theirs_path),
+            path,
+        } => merge_files(&base_path, &ours_path, &theirs_path, path.as_deref()),
         Command::Install => {
             git::install(&std::env::current_dir().context("locate current directory")?)?;
             Ok(false)
@@ -60,11 +68,17 @@ fn run(cli: Cli) -> Result<bool> {
     }
 }
 
-fn merge_files(base_path: &PathBuf, ours_path: &PathBuf, theirs_path: &PathBuf) -> Result<bool> {
-    let handler = handler_for_path(ours_path).with_context(|| {
+fn merge_files(
+    base_path: &Path,
+    ours_path: &Path,
+    theirs_path: &Path,
+    original_path: Option<&Path>,
+) -> Result<bool> {
+    let language_path = original_path.unwrap_or(ours_path);
+    let handler = handler_for_path(language_path).with_context(|| {
         format!(
             "unsupported file extension: {}; use Git's default text driver",
-            ours_path.display()
+            language_path.display()
         )
     })?;
     let base = read_source(base_path)?;
@@ -79,7 +93,7 @@ fn merge_files(base_path: &PathBuf, ours_path: &PathBuf, theirs_path: &PathBuf) 
     Ok(outcome.has_conflicts)
 }
 
-fn read_source(path: &PathBuf) -> Result<String> {
+fn read_source(path: &Path) -> Result<String> {
     let bytes = fs::read(path).with_context(|| format!("read {}", path.display()))?;
     if bytes.contains(&0) {
         bail!("{} is a binary file", path.display());

@@ -1,4 +1,5 @@
 use std::{
+    fmt::Write as _,
     fs,
     path::{Path, PathBuf},
     process::Command,
@@ -13,10 +14,18 @@ const BEGIN_MARKER: &str = "# BEGIN TREEMERGE MANAGED";
 const END_MARKER: &str = "# END TREEMERGE MANAGED";
 
 /// Install the repository-local merge driver and managed attributes block.
+///
+/// # Errors
+///
+/// Returns an error if the directory is not a repository root, Git
+/// configuration fails, or `.gitattributes` cannot be written.
 pub fn install(repository: &Path) -> Result<()> {
     ensure_repository(repository)?;
     let executable = std::env::current_exe().context("locate the treemerge executable")?;
-    let command = format!("\"{}\" merge %O %A %B", git_quote_path(&executable));
+    let command = format!(
+        "\"{}\" merge %O %A %B --path %P",
+        git_quote_path(&executable)
+    );
     git(
         repository,
         &[
@@ -45,6 +54,11 @@ pub fn install(repository: &Path) -> Result<()> {
 }
 
 /// Remove only configuration and attributes owned by treemerge.
+///
+/// # Errors
+///
+/// Returns an error if the directory is not a repository root, Git
+/// configuration fails, or `.gitattributes` cannot be updated.
 pub fn uninstall(repository: &Path) -> Result<()> {
     ensure_repository(repository)?;
     // An absent key is already uninstalled; other Git errors remain fatal.
@@ -116,7 +130,8 @@ fn git_quote_path(path: &Path) -> String {
 fn managed_block() -> String {
     let mut block = format!("{BEGIN_MARKER}\n");
     for extension in SUPPORTED_EXTENSIONS {
-        block.push_str(&format!("*.{extension} merge={DRIVER_NAME}\n"));
+        writeln!(block, "*.{extension} merge={DRIVER_NAME}")
+            .expect("writing to a String cannot fail");
     }
     block.push_str(END_MARKER);
     block.push('\n');

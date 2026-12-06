@@ -51,6 +51,11 @@ pub enum ParseError {
 
 impl SyntaxTree {
     /// Parse a complete file and reject ambiguous or invalid syntax.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when grammar initialization or parsing fails, the
+    /// source contains syntax errors, or two declarations share a semantic ID.
     pub fn parse(handler: &dyn LanguageHandler, source: &str) -> Result<Self, ParseError> {
         let language = handler.name();
         let mut parser = Parser::new();
@@ -68,7 +73,7 @@ impl SyntaxTree {
         let mut cursor = tree.root_node().walk();
         for child in tree.root_node().named_children(&mut cursor) {
             if let Some(mut node) = handler.semantic_node(&child, source) {
-                node.text = source[node.start_byte..node.end_byte].to_owned();
+                source[node.start_byte..node.end_byte].clone_into(&mut node.text);
                 if nodes
                     .iter()
                     .any(|existing: &SemanticNode| existing.id == node.id)
@@ -98,6 +103,7 @@ impl SyntaxTree {
         })
     }
 
+    #[must_use]
     pub fn node(&self, id: &str) -> Option<&SemanticNode> {
         self.nodes.iter().find(|node| node.id == id)
     }

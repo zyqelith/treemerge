@@ -52,7 +52,7 @@ fn install_and_uninstall_are_repository_local_and_idempotent() {
         repository.path(),
         &["config", "--local", "merge.treemerge.driver"],
     );
-    assert!(driver.contains("merge %O %A %B"));
+    assert!(driver.contains("merge %O %A %B --path %P"));
     let attributes = fs::read_to_string(repository.path().join(".gitattributes")).unwrap();
     assert!(attributes.contains("*.bin binary"));
     assert_eq!(attributes.matches("# BEGIN TREEMERGE MANAGED").count(), 1);

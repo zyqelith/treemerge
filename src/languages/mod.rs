@@ -25,6 +25,7 @@ pub trait LanguageHandler: Send + Sync {
     fn semantic_node(&self, node: &Node<'_>, source: &str) -> Option<SemanticNode>;
 }
 
+#[must_use]
 pub fn handler(language: Language) -> &'static dyn LanguageHandler {
     match language {
         Language::Python => &python::PythonHandler,
@@ -33,6 +34,7 @@ pub fn handler(language: Language) -> &'static dyn LanguageHandler {
     }
 }
 
+#[must_use]
 pub fn handler_for_path(path: &Path) -> Option<&'static dyn LanguageHandler> {
     let extension = path.extension()?.to_str()?.to_ascii_lowercase();
     match extension.as_str() {
