@@ -13,6 +13,7 @@ pub enum Language {
     Python,
     JavaScript,
     TypeScript,
+    Tsx,
 }
 
 /// Adapter between Tree-sitter syntax and language-independent semantic nodes.
@@ -31,6 +32,7 @@ pub fn handler(language: Language) -> &'static dyn LanguageHandler {
         Language::Python => &python::PythonHandler,
         Language::JavaScript => &javascript::JavaScriptHandler,
         Language::TypeScript => &javascript::TypeScriptHandler,
+        Language::Tsx => &javascript::TsxHandler,
     }
 }
 
@@ -40,7 +42,8 @@ pub fn handler_for_path(path: &Path) -> Option<&'static dyn LanguageHandler> {
     match extension.as_str() {
         "py" | "pyi" => Some(handler(Language::Python)),
         "js" | "jsx" | "mjs" | "cjs" => Some(handler(Language::JavaScript)),
-        "ts" | "tsx" | "mts" | "cts" => Some(handler(Language::TypeScript)),
+        "ts" | "mts" | "cts" => Some(handler(Language::TypeScript)),
+        "tsx" => Some(handler(Language::Tsx)),
         _ => None,
     }
 }

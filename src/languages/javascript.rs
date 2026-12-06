@@ -6,6 +6,7 @@ use super::LanguageHandler;
 
 pub(crate) struct JavaScriptHandler;
 pub(crate) struct TypeScriptHandler;
+pub(crate) struct TsxHandler;
 
 impl LanguageHandler for JavaScriptHandler {
     fn name(&self) -> &'static str {
@@ -28,6 +29,20 @@ impl LanguageHandler for TypeScriptHandler {
 
     fn grammar(&self) -> Language {
         tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
+    }
+
+    fn semantic_node(&self, node: &Node<'_>, source: &str) -> Option<SemanticNode> {
+        semantic_node(node, source)
+    }
+}
+
+impl LanguageHandler for TsxHandler {
+    fn name(&self) -> &'static str {
+        "TSX"
+    }
+
+    fn grammar(&self) -> Language {
+        tree_sitter_typescript::LANGUAGE_TSX.into()
     }
 
     fn semantic_node(&self, node: &Node<'_>, source: &str) -> Option<SemanticNode> {
@@ -89,6 +104,7 @@ fn normalize_import(import: &str) -> String {
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
+        .replace('"', "'")
 }
 
 #[cfg(test)]
@@ -106,5 +122,15 @@ mod tests {
         let parsed = SyntaxTree::parse(&TypeScriptHandler, ts).unwrap();
         assert_eq!(parsed.nodes[0].id, "type:User");
         assert_eq!(parsed.nodes[1].id, "constant:answer");
+    }
+
+    #[test]
+    fn parses_tsx_and_normalizes_import_quote_style() {
+        let source =
+            "import React from \"react\";\nexport function View() { return <main>Hello</main>; }\n";
+        let parsed = SyntaxTree::parse(&TsxHandler, source).unwrap();
+        assert_eq!(parsed.nodes.len(), 2);
+        assert_eq!(parsed.nodes[0].id, "import:import React from 'react'");
+        assert_eq!(parsed.nodes[1].id, "function:View");
     }
 }

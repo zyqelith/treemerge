@@ -19,8 +19,8 @@ edited at the same location without producing a false whole-file conflict.
 | JavaScript | `.js`, `.jsx`, `.mjs`, `.cjs` | imports, functions, classes, variables |
 | TypeScript | `.ts`, `.tsx`, `.mts`, `.cts` | JavaScript declarations plus interfaces, enums, and type aliases |
 
-TSX currently uses the TypeScript grammar; files requiring JSX-specific parsing
-fall back to ordinary three-way text merging if the grammar reports an error.
+TSX uses Tree-sitter's dedicated TSX grammar. Invalid or ambiguous syntax falls
+back to ordinary three-way text merging.
 
 ## How it works
 
@@ -28,7 +28,8 @@ fall back to ordinary three-way text merging if the grammar reports an error.
 2. Extract top-level declarations and deterministic semantic IDs.
 3. Match declarations across all three versions.
 4. Keep one-sided additions, edits, and deletions without a line-number conflict.
-5. Deduplicate identical imports through their semantic IDs.
+5. Deduplicate identical imports through their semantic IDs, including
+   JavaScript imports that differ only in quote style or a trailing semicolon.
 6. If both sides change the same declaration differently, run a line-based
    three-way merge only within that declaration.
 7. Write standard `<<<<<<< ours`, `=======`, and `>>>>>>> theirs` markers and
@@ -180,8 +181,8 @@ that function receives conflict markers.
 - Multiple declarations with the same extracted ID trigger the safe text
   fallback rather than an ambiguous structural merge.
 - Unparsed statements and comments between declarations are merged as text.
-- Declaration ordering primarily follows OURS, with unique declarations from
-  THEIRS appended in their original relative order.
+- Declaration ordering primarily follows OURS. Unique declarations from THEIRS
+  are inserted beside their nearest surviving neighbours.
 - Tree-sitter parses syntax; it does not perform type checking or prove runtime
   behaviour. Always review the result and run tests.
 

@@ -31,7 +31,8 @@ regression tests for every behavioural fix.
 - `src/main.rs`: CLI, file I/O, and process exit codes.
 - `src/git.rs`: repository-local installation and removal.
 - `src/syntax.rs`: parse validation, semantic nodes, and source ranges.
-- `src/languages/`: language-specific Tree-sitter adapters.
+- `src/languages/`: language-specific Tree-sitter adapters, including dedicated
+  TypeScript and TSX grammar selection.
 - `src/merge.rs`: language-independent three-way merge engine.
 - `tests/`: public CLI and real Git integration tests.
 
