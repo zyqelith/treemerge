@@ -231,10 +231,36 @@ fn text_merge(base: &str, ours: &str, theirs: &str) -> MergeOutcome {
             has_conflicts: false,
         },
         Err(text) => MergeOutcome {
-            text,
+            text: normalize_conflict_markers(&text),
             has_conflicts: true,
         },
     }
+}
+
+fn normalize_conflict_markers(text: &str) -> String {
+    let mut output = String::with_capacity(text.len() + 3);
+    for line in text.split_inclusive('\n') {
+        let (content, newline) = line
+            .strip_suffix('\n')
+            .map_or((line, ""), |line| (line, "\n"));
+        let marker = content
+            .find("<<<<<<<")
+            .or_else(|| content.find("======="))
+            .or_else(|| content.find(">>>>>>>"));
+        if let Some(index) = marker {
+            let (before, marker) = content.split_at(index);
+            output.push_str(before);
+            if !output.is_empty() && !output.ends_with('\n') {
+                output.push('\n');
+            }
+            output.push_str(marker);
+            output.push('\n');
+        } else {
+            output.push_str(content);
+            output.push_str(newline);
+        }
+    }
+    output
 }
 
 #[cfg(test)]
@@ -347,6 +373,20 @@ mod tests {
         assert!(!result.has_conflicts, "{}", result.text);
         assert!(result.text.contains("return 10"));
         assert!(result.text.contains("return 20"));
+    }
+
+    #[test]
+    fn conflict_markers_have_line_boundaries_without_final_newline() {
+        let base = "def calculate():\n    return 1";
+        let ours = "def calculate():\n    return 10";
+        let theirs = "def calculate():\n    return 100";
+        let result = merge(handler(Language::Python), base, ours, theirs);
+        assert!(result.has_conflicts);
+        assert!(result.text.contains("<<<<<<< ours\n"));
+        assert!(result.text.contains("\n=======\n"));
+        assert!(result.text.contains("\n>>>>>>> theirs\n"));
+        assert!(!result.text.contains("10======="));
+        assert!(!result.text.contains("100>>>>>>>"));
     }
 
     #[test]
