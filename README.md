@@ -11,6 +11,18 @@ edited at the same location without producing a false whole-file conflict.
 > tests before committing. Semantic merging reduces textual conflicts; it does
 > not prove that the resulting program is correct.
 
+## Documentation
+
+The [documentation centre](docs/README.md) contains detailed guides for users,
+contributors, maintainers, and distributors:
+
+- [Installation](docs/installation.md) and [CLI reference](docs/cli.md)
+- [Architecture](docs/architecture.md) and [merge semantics](docs/merge-semantics.md)
+- [Examples](docs/examples.md), [FAQ](docs/faq.md), and [troubleshooting](docs/troubleshooting.md)
+- [Language adapters](docs/language-adapters.md) and [testing](docs/testing.md)
+- [Governance](docs/governance.md), [releases](docs/releasing.md), and [roadmap](docs/roadmap.md)
+- [Licence compliance](docs/license-compliance.md) and [changelog](CHANGELOG.md)
+
 ## Supported languages
 
 | Language | Extensions | Top-level declarations |
@@ -45,7 +57,12 @@ failure rather than silently accepting a lossy merge.
 ```text
 treemerge/
 ├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   ├── pull_request_template.md
 │   └── workflows/ci.yml
+├── docs/
+│   ├── examples/
+│   └── README.md
 ├── src/
 │   ├── languages/
 │   │   ├── javascript.rs
@@ -63,6 +80,7 @@ treemerge/
 ├── AGENTS.md
 ├── Cargo.lock
 ├── Cargo.toml
+├── CHANGELOG.md
 ├── CODE_OF_CONDUCT.md
 ├── CONTRIBUTING.md
 ├── LICENSE
